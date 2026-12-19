@@ -1,0 +1,77 @@
+import java.awt.BorderLayout;
+import java.lang.*;
+import javax.swing.*;
+
+# ------------------------------------
+# A function to create a progress bar for the LZNT1 compression
+# return = a closure that is used to set the current progress bar level
+# ------------------------------------
+sub create_compress_dialog {
+    local('$bar $frame $label $panel');
+
+    if (getAggressorClientType() ne "ui") {
+       return $null;
+    }
+
+    $frame = [new JFrame: "UDRL"];
+    $panel = [new JPanel];
+
+    [$frame setLocationRelativeTo: $null];
+    [$frame setDefaultCloseOperation: [JFrame DISPOSE_ON_CLOSE]];
+    [$frame setSize: 350, 150];
+    [$frame setContentPane: $panel];
+
+    $label = [new JLabel: "Compressing..."];
+    [$panel add: [BorderLayout NORTH], $label];
+
+    $bar = [new JProgressBar: 0, 100];
+    [$panel add: [BorderLayout CENTER], $bar];
+
+    [$frame show];
+
+    return lambda({
+        [$bar setValue: $1];
+        if ($1 >= 100) {
+            [$frame dispose];
+        }
+    }, $frame => $frame, $bar => $bar);
+}
+
+# ------------------------------------
+# A callback to handle user configuration settings
+#
+# $1 = A reference to the dialog
+# $2 = The "action button" name (Save)
+# $3 = A dictionary containing the row names and their values
+# ------------------------------------
+sub config_callback {
+    local('$action $config_path $error $file_handle %new_config');
+    $action = $2;
+    %new_config = $3;
+
+    if ($action eq 'Export Debug Beacon') {
+        $export_debug_beacon = 1;
+        save_config(%new_config);
+        openPayloadGeneratorStageDialog();
+    }
+
+    if ($action eq 'Save Config') {
+        save_config(%new_config);
+    }
+}
+
+# ------------------------------------
+# A function to show the UDRL-VS dialog
+# ------------------------------------
+sub show_config_dialog {
+    local('$dialog $key %items @config_items');
+
+    $dialog = dialog("UDRL-VS Configuration", get_config(), &config_callback);
+    drow_combobox($dialog, "beacon_loader", "Beacon Loader:", values(%BEACON_LOADER_NAMES));
+    drow_combobox($dialog, "postex_loader", "Postex Loader", values(%POSTEX_LOADER_NAMES));
+    drow_text($dialog, "external_c2_ip_address", "External C2 IP:");
+    drow_text($dialog, "external_c2_pipe_name", "External C2 Pipe Name:");
+    dbutton_action($dialog, "Export Debug Beacon")
+    dbutton_action($dialog, "Save Config");
+    dialog_show($dialog);
+}

@@ -1,0 +1,51 @@
+################################################
+## Sleepmask Kit
+
+print_info("Sleepmask Kit Loaded");
+$sleepmask_kit_path = iff($sleepmask_kit_path eq "", script_resource(""), $sleepmask_kit_path);
+
+# BEACON_SLEEP_MASK HOOK
+# Update a Beacon payload with a User Defined Sleep Mask code
+#
+# Arguments
+#  $1 = beacon type (default, smb, tcp)
+#  $2 = arch
+#
+# Returns
+#  the sleepmask code 
+#
+set BEACON_SLEEP_MASK {
+   print_info("Sleepmask - BEACON_SLEEP_MASK hook");
+
+   local('$handle $data $data_len $type $sm_object $sm_bof $sm_bof_len');
+
+   $type = "";
+   if ($1 ne "default") {
+      $type = "_ $+ $1";
+   }
+
+   $sm_object = getFileProper($sleepmask_kit_path, "sleepmask $+ $type $+ . $+ $2 $+ .o");
+
+   $handle = openf($sm_object);
+   $data   = readb($handle, -1);
+   closef($handle);
+   $data_len = strlen($data);
+   print_info("Sleepmask - path: $sm_object");
+
+   if ($data_len <= 0) {
+      print_error("Sleepmask - Error: failed to read $sm_object $+ .");
+      return %(status => 0, result => $null, error => "Sleepmask - Error: failed to read $sm_object $+ .");
+   }
+
+   # extract the BOF using the sleep_mask as the entry point
+   $sm_bof = bof_extract($data, "sleep_mask");
+   $sm_bof_len = strlen($sm_bof);
+
+   if ($sm_bof_len <= 0) {
+      print_error("Sleepmask - Error: failed to extract the sleepmask BOF.");
+      return %(status => 0, result => $null, error => "Sleepmask - Error: failed to extract the sleepmask BOF.");
+   }
+
+   print_info("Sleepmask - Sleepmask BOF generated. Total size: $sm_bof_len");
+   return %(status => 1, result => $sm_bof, information => "Sleepmask BOF generated. Total size: $sm_bof_len");
+}

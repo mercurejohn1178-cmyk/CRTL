@@ -1,0 +1,18 @@
+# ------------------------------------
+# Set up the required server/listener for the extc2-loader PoC
+# ------------------------------------
+sub setup_listeners {
+    local('%config');
+
+    # Get the current config 
+    %config = get_config();
+ 
+    # Check if the extc2-pipe-listener exists
+    if (listener_info("extc2-pipe-listener", "name") is $null) {
+        listener_create_ext("extc2-pipe-listener", "windows/beacon_bind_pipe", %(port => %config['external_c2_pipe_name']));
+    }
+    # Check if the extc2-server exists
+    if (listener_info("extc2-server", "name") is $null) {
+        listener_create_ext("extc2-server", "windows/beacon_extc2", %(port => $external_c2_port));
+    }
+}

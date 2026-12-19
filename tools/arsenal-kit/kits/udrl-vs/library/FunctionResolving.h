@@ -1,0 +1,18 @@
+#pragma once
+#include <windows.h>
+
+#include "LoaderTypes.h"
+#include "Hash.h"
+
+// Calculate hashes for base set of loader APIs
+constexpr DWORD KERNEL32DLL_HASH = CompileTimeHash("kernel32.dll");
+constexpr DWORD NTDLLDLL_HASH = CompileTimeHash("ntdll.dll");
+constexpr DWORD LOADLIBRARYA_HASH = CompileTimeHash("LoadLibraryA");
+constexpr DWORD GETPROCADDRESS_HASH = CompileTimeHash("GetProcAddress");
+constexpr DWORD VIRTUALALLOC_HASH = CompileTimeHash("VirtualAlloc");
+constexpr DWORD VIRTUALPROTECT_HASH = CompileTimeHash("VirtualProtect");
+constexpr DWORD NTFLUSHINSTRUCTIONCACHE_HASH = CompileTimeHash("NtFlushInstructionCache");
+
+ULONG_PTR GetProcAddressByHash(_PPEB pebAddress, DWORD moduleHash, DWORD functionHash);
+ULONG_PTR GetExportedFunctionByHash(ULONG_PTR moduleBaseAddress, DWORD functionHash);
+BOOL ResolveBaseLoaderFunctions(_PPEB pebAddress, PWINDOWSAPIS winApi);

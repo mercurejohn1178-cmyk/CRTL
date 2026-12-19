@@ -1,0 +1,135 @@
+# ----------------------------------------------
+# Print information to the Script Console
+# $1 = message
+# ----------------------------------------------
+sub print_info {
+   println(formatDate("[HH:mm:ss] ") . "\cE[UDRL-VS]\o " . $1);
+}
+
+# ----------------------------------------------
+# Print Error to the Script Console
+# $1 = message
+# ----------------------------------------------
+sub print_error {
+   println(formatDate("[HH:mm:ss] ") . "\c4[UDRL-VS]\o " . $1);
+}
+
+# ----------------------------------------------
+# Normalize two strings to lower case and compare them
+# $1 = string to compare
+# $2 = string to compare
+# $return = a value based on comparison
+# ----------------------------------------------
+sub case_insensitive_compare {
+   return lc($1) cmp lc($2);
+}
+
+# ------------------------------------
+# Generate an array of random bytes
+# $1 = size of required byte array
+# return = a byte array of the required size
+# ------------------------------------
+sub generate_random_bytes {
+    local('$i @bytes');
+    @bytes = @();
+    for ($i = 0; $i < $1; $i++) {
+        push(@bytes, chr(rand(255)));
+    }
+    return join('', @bytes);
+}
+
+# ------------------------------------
+# Print the elements of a pemap
+# $1 = PE header information
+# ------------------------------------
+sub print_pe_info {
+   local('$key $out $val %pe_header_map @sorted_keys');
+
+   %pe_header_map = $1;
+   @sorted_keys = sort(&case_insensitive_compare, keys(%pe_header_map));
+   foreach $key (@sorted_keys) {
+      $out = "$[50]key";
+      foreach $val (values(%pe_header_map, @($key))) {
+         $out .= " $val";
+         println($out);
+      }
+   }
+}
+
+# ------------------------------------
+# A function to get the selected beacon loader from the user configuration
+#
+# $1 = The options map with the config information
+#
+# return = The project name of the selected Beacon loader
+# ------------------------------------
+sub get_selected_beacon_loader {
+    local('$key $value %config');
+
+    %config = $1;
+
+    # Get the selected Beacon loader
+    foreach $key => $value (%BEACON_LOADER_NAMES) {
+        if ($value eq %config['beacon_loader']) {
+           return $key;
+        }
+    }
+    return $null;
+}
+
+# ------------------------------------
+# A function to get the selected Postex loader from the user configuration
+#
+# $1 = The options map with the config information
+#
+# return = The project name of the selected Postex loader
+# ------------------------------------
+sub get_selected_postex_loader {
+    local('$key $value %config');
+
+    # Get the current config 
+    %config = $1;
+
+    # Get the selected postex loader
+    foreach $key => $value (%POSTEX_LOADER_NAMES) {
+        if ($value eq %config['postex_loader']) {
+           return $key;
+        }
+    }
+    return $null;
+}
+
+# ------------------------------------
+# A wrapper around strrep to pad the new string prior to replacing it.
+#
+# $1 = input dll
+# $2 = original string
+# $3 = new string
+# return = the modified byte sequence
+# ------------------------------------
+sub strrep_pad {
+    local('$difference $input_dll $new_byte_sequence $new_byte_sequence_length $new_byte_sequence_padded $original_byte_sequence $original_byte_sequence_length $padding');
+    $input_dll = $1;
+    $original_byte_sequence = $2;
+    $new_byte_sequence = $3;
+
+    $original_byte_sequence_length = strlen($original_byte_sequence);
+    $new_byte_sequence_length = strlen($new_byte_sequence);
+
+    if ($new_byte_sequence_length > $original_byte_sequence_length) {
+        print_error("strrep_pad() failed. Input string is too large.");
+        return $null;
+    } 
+
+    $difference = $original_byte_sequence_length - $new_byte_sequence_length;
+
+    if ($difference != 0) {
+        $padding = "\x00" x $difference;
+        $new_byte_sequence_padded = $new_byte_sequence . $padding;
+    }
+    else {
+        $new_byte_sequence_padded = $new_byte_sequence;
+    }
+    
+    return strrep($input_dll, $original_byte_sequence, $new_byte_sequence_padded);
+}

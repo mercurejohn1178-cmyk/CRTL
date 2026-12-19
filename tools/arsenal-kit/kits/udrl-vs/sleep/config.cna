@@ -1,0 +1,60 @@
+# ------------------------------------
+# Retrieves the path of the configuration file.
+#
+# return = the configuration file path
+# ------------------------------------
+sub get_config_path {
+    return getFileProper(script_resource(""), 'udrl-vs.config.bin');
+}
+
+# ------------------------------------
+# Loads the user configuration from the config file. 
+#
+# Note: If the configuration does not exist this function
+# will return the default configuration (%DEFAULT_CONFIG)
+#
+# return = a hash map containing configuration settings
+# ------------------------------------
+sub get_config {
+    local('$config $config_path $error $file_handle');
+    $config_path = get_config_path();
+    if (-exists $config_path && -isFile $config_path) {
+        $file_handle = openf($config_path);
+        if (checkError($error)) {
+            print_error("Could not read the configuration. Using default values.");
+            return %DEFAULT_CONFIG;
+        }
+        $config = readObject($file_handle);
+        closef($file_handle);
+        return $config;
+    }
+    return %DEFAULT_CONFIG;
+}
+
+# ------------------------------------
+# Save the current user configuration
+#
+# $1 = The updated user configuration
+# ------------------------------------
+sub save_config {
+    local('$config_path $error $file_handle %current_config %new_config');
+    %new_config = $1;
+
+    # Get the current config 
+    %current_config = get_config();
+
+    # Update the extc2 pipe listener to reflect any changes
+    if (%current_config['external_c2_pipe_name'] ne %new_config['external_c2_pipe_name']) {
+        listener_create_ext("extc2-pipe-listener", "windows/beacon_bind_pipe", %(port => %new_config['external_c2_pipe_name']));
+        listener_restart("extc2-pipe-listener");
+    }
+
+    $config_path = get_config_path();
+    $file_handle = openf(">$config_path");
+    if (checkError($error)) {
+        print_error("Could not open " . $config_path . ". Unable to save current configuration.");
+        return;
+    }
+    writeObject($file_handle, %new_config);
+    closef($file_handle);
+}
